@@ -1810,42 +1810,51 @@ function fmtSize(n) {
 /* ================= 浏览器画面 ================= */
 let _vncUrlCache = null;
 function vncSuffix() { return "/vnc.html?autoconnect=1&resize=scale"; }
-// 自动选择画面地址，兼容两种部署：
-//   A) 内外网同端口、靠反代路径区分（如 https://xxx.domain:8888/vnc.html）
-//   B) 内外网分开端口、端口 +1（如界面 18050 → 画面 18051）
-// 优先级：DS_NOVNC_URL 完整地址 > DS_VNC_PORT 显式端口 > 自动探测 > 端口 +1。
+function vncHostOf(u) {
+  try { return new URL(String(u).startsWith("http") ? u : location.protocol + "//" + u).hostname.toLowerCase(); }
+  catch (e) { return ""; }
+}
+function vncWithPath(u) {
+  const s = String(u || "").trim();
+  if (!s) return "";
+  const base = s.startsWith("http") ? s : location.protocol + "//" + s;
+  try {
+    const o = new URL(base);
+    if (!/\/vnc\.html$/.test(o.pathname)) { o.pathname = "/vnc.html"; o.search = "?autoconnect=1&resize=scale"; o.hash = ""; }
+    return o.toString();
+  } catch (e) { return base.replace(/\/$/, "") + "/vnc.html?autoconnect=1&resize=scale"; }
+}
+// 自动识别内外网，两个值都在 compose 里写死，不假设任何端口规律：
+//   DS_NOVNC_URL   = 外网画面地址（如 https://xxx.域名:8888）
+//   DS_VNC_PORT    = 内网画面端口（你自己映射的，如 18051）
+// 判断：当前访问的 hostname 与外网地址域名一致 → 外网，用外网地址；
+//       否则 → 内网，用当前 host + DS_VNC_PORT。
 async function resolveVncUrl() {
   if (_vncUrlCache) return _vncUrlCache;
   const env = G.env || {};
   const proto = location.protocol || "http:";
   const host = location.hostname || "localhost";
-  // 1) 显式完整地址，原样用
-  if (env.novnc_url) {
-    _vncUrlCache = env.novnc_url.startsWith("http") ? env.novnc_url
-      : location.origin + env.novnc_url;
-    return _vncUrlCache;
+  // 1) 外网：当前访问域名命中 DS_NOVNC_URL 的域名
+  const ext = String(env.novnc_url || "").trim();
+  if (ext) {
+    const eh = vncHostOf(ext);
+    if (eh && eh === host.toLowerCase()) { _vncUrlCache = vncWithPath(ext); return _vncUrlCache; }
   }
-  // 2) 显式画面端口：host 跟随当前访问地址
-  const explicit = String(env.novnc_port || "").trim();
-  if (explicit) {
-    _vncUrlCache = `${proto}//${host}:${explicit}${vncSuffix()}`;
-    return _vncUrlCache;
-  }
-  // 3) 自动探测：当前地址的 /vnc.html 是否就是画面页（反代同端口场景）
+  // 2) 内网：用 DS_VNC_PORT 指定的画面端口（自己填，不做 +1 假设）
+  const p = String(env.novnc_port || "").trim();
+  if (p) { _vncUrlCache = `${proto}//${host}:${p}${vncSuffix()}`; return _vncUrlCache; }
+  // 3) 都没填：探测当前地址的 /vnc.html 是否就是画面页（同端口反代场景）
   try {
     const r = await fetch(location.origin + "/vnc.html", { cache: "no-store" });
     if (r.ok) {
       const t = await r.text();
       if (/<title>\s*noVNC|core\/rfb\.js|include\/ui\.js|app\/ui\.js|websockify/i.test(t)) {
-        _vncUrlCache = location.origin + vncSuffix();
-        return _vncUrlCache;
+        _vncUrlCache = location.origin + vncSuffix(); return _vncUrlCache;
       }
     }
-  } catch (e) { /* 探测失败走端口 +1 回退 */ }
-  // 4) 回退：界面端口 + 1（连号部署）
-  const cur = location.port;
-  const port = cur ? String(Number(cur) + 1) : "";
-  _vncUrlCache = port ? `${proto}//${host}:${port}${vncSuffix()}` : `${proto}//${host}${vncSuffix()}`;
+  } catch (e) { /* 探测失败走兜底 */ }
+  // 4) 兜底：当前地址同端口
+  _vncUrlCache = location.origin + vncSuffix();
   return _vncUrlCache;
 }
 async function vncUrl() { return await resolveVncUrl(); }
