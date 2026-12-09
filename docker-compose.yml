@@ -13,7 +13,7 @@ services:
     environment:
       - TZ=Asia/Shanghai
       - DS_EXTRA_ROOTS=/mnt/media1:/mnt/media2          # 和上面 映射目录 保持一致
-      - DS_NOVNC_URL=                                   # 外网画面地址，如 https://xxx.域名:8888；当前访问域名与它一致时按钮用它
-      - DS_VNC_PORT=19001                               # 内网画面端口（你自己映射的，别猜规律）；内网访问时按钮用当前IP:此端口
+      - DS_NOVNC_URL=                                   # 外网画面地址，如 https://画面二级域名:8888；用域名访问时用这个（反代把该域名指到画面服务即可）
+      - DS_VNC_PORT=19001                               # 内网画面端口，填你自己映射的；用 IP 访问时用当前IP:此端口
     shm_size: "1gb"
     restart: unless-stopped
