@@ -19,7 +19,7 @@ from modules.wecom import menu, push, store as wstore
 from server import auth as authmod
 from server import runner
 from server.logs import HUB
-from server.svc.state import STATE, NOVNC_URL
+from server.svc.state import STATE, NOVNC_URL, NOVNC_PORT
 
 app = FastAPI(title="亮切工坊网页版")
 
@@ -156,7 +156,8 @@ def api_state():
         "buyin": STATE.buyin.mini_status(),
         "env": {"chrome_found": STATE.accounts.chrome_found()[0],
                 "chrome_name": STATE.accounts.chrome_found()[1],
-                "novnc_url": NOVNC_URL},
+                "novnc_url": NOVNC_URL,
+                "novnc_port": NOVNC_PORT},
         "services": {"material": STATE.material.running,
                      "publish": STATE.publish.running,
                      "appeal": STATE.appeal.running,

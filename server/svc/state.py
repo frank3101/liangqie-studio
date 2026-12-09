@@ -33,3 +33,5 @@ def _hub():
 
 STATE = State()
 NOVNC_URL = os.environ.get("DS_NOVNC_URL", "")
+# 浏览器画面的宿主机映射端口。留空时前端按「当前访问端口 +1」推算（连号部署）。
+NOVNC_PORT = os.environ.get("DS_VNC_PORT", "").strip()

@@ -13,6 +13,7 @@ services:
     environment:
       - TZ=Asia/Shanghai
       - DS_EXTRA_ROOTS=/mnt/media1:/mnt/media2          # 和上面 映射目录 保持一致
-      - DS_NOVNC_URL=
+      - DS_NOVNC_URL=                                   # 画面完整地址（填了就优先用）；留空则自动跟随当前访问地址
+      - DS_VNC_PORT=                                    # 画面外部端口；留空则按「界面端口 +1」推算（如 19000→19001）
     shm_size: "1gb"
     restart: unless-stopped

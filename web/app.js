@@ -1809,11 +1809,22 @@ function fmtSize(n) {
 
 /* ================= 浏览器画面 ================= */
 function vncUrl() {
-  if (G.env && G.env.novnc_url) {
-    return G.env.novnc_url.startsWith("http") ? G.env.novnc_url
-      : location.origin + G.env.novnc_url;
+  const env = G.env || {};
+  // 1) 显式完整地址（DS_NOVNC_URL）优先，原样用
+  if (env.novnc_url) {
+    return env.novnc_url.startsWith("http") ? env.novnc_url
+      : location.origin + env.novnc_url;
   }
-  return `http://${location.hostname}:19001/vnc.html?autoconnect=1&resize=scale`;
+  // 2) 显式画面端口（DS_VNC_PORT）：host 跟随当前访问地址，不写死 IP
+  const explicit = String(env.novnc_port || "").trim();
+  // 3) 都没有：默认「界面端口 + 1」（连号部署，如 18050→18051、19000→19001）
+  const curPort = location.port;
+  const port = explicit || (curPort ? String(Number(curPort) + 1) : "");
+  const host = location.hostname || "localhost";
+  const proto = location.protocol || "http:";
+  return port
+    ? `${proto}//${host}:${port}/vnc.html?autoconnect=1&resize=scale`
+    : `${proto}//${host}/vnc.html?autoconnect=1&resize=scale`;
 }
 async function loadVnc() {
   const tip = document.getElementById("vnc-tip");
