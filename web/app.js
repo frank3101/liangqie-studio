@@ -1808,24 +1808,47 @@ function fmtSize(n) {
 }
 
 /* ================= 浏览器画面 ================= */
-function vncUrl() {
+let _vncUrlCache = null;
+function vncSuffix() { return "/vnc.html?autoconnect=1&resize=scale"; }
+// 自动选择画面地址，兼容两种部署：
+//   A) 内外网同端口、靠反代路径区分（如 https://xxx.domain:8888/vnc.html）
+//   B) 内外网分开端口、端口 +1（如界面 18050 → 画面 18051）
+// 优先级：DS_NOVNC_URL 完整地址 > DS_VNC_PORT 显式端口 > 自动探测 > 端口 +1。
+async function resolveVncUrl() {
+  if (_vncUrlCache) return _vncUrlCache;
   const env = G.env || {};
-  // 1) 显式完整地址（DS_NOVNC_URL）优先，原样用
-  if (env.novnc_url) {
-    return env.novnc_url.startsWith("http") ? env.novnc_url
-      : location.origin + env.novnc_url;
-  }
-  // 2) 显式画面端口（DS_VNC_PORT）：host 跟随当前访问地址，不写死 IP
-  const explicit = String(env.novnc_port || "").trim();
-  // 3) 都没有：默认「界面端口 + 1」（连号部署，如 18050→18051、19000→19001）
-  const curPort = location.port;
-  const port = explicit || (curPort ? String(Number(curPort) + 1) : "");
-  const host = location.hostname || "localhost";
   const proto = location.protocol || "http:";
-  return port
-    ? `${proto}//${host}:${port}/vnc.html?autoconnect=1&resize=scale`
-    : `${proto}//${host}/vnc.html?autoconnect=1&resize=scale`;
+  const host = location.hostname || "localhost";
+  // 1) 显式完整地址，原样用
+  if (env.novnc_url) {
+    _vncUrlCache = env.novnc_url.startsWith("http") ? env.novnc_url
+      : location.origin + env.novnc_url;
+    return _vncUrlCache;
+  }
+  // 2) 显式画面端口：host 跟随当前访问地址
+  const explicit = String(env.novnc_port || "").trim();
+  if (explicit) {
+    _vncUrlCache = `${proto}//${host}:${explicit}${vncSuffix()}`;
+    return _vncUrlCache;
+  }
+  // 3) 自动探测：当前地址的 /vnc.html 是否就是画面页（反代同端口场景）
+  try {
+    const r = await fetch(location.origin + "/vnc.html", { cache: "no-store" });
+    if (r.ok) {
+      const t = await r.text();
+      if (/<title>\s*noVNC|core\/rfb\.js|include\/ui\.js|app\/ui\.js|websockify/i.test(t)) {
+        _vncUrlCache = location.origin + vncSuffix();
+        return _vncUrlCache;
+      }
+    }
+  } catch (e) { /* 探测失败走端口 +1 回退 */ }
+  // 4) 回退：界面端口 + 1（连号部署）
+  const cur = location.port;
+  const port = cur ? String(Number(cur) + 1) : "";
+  _vncUrlCache = port ? `${proto}//${host}:${port}${vncSuffix()}` : `${proto}//${host}${vncSuffix()}`;
+  return _vncUrlCache;
 }
+async function vncUrl() { return await resolveVncUrl(); }
 async function loadVnc() {
   const tip = document.getElementById("vnc-tip");
   const frame = document.getElementById("vnc-frame");
@@ -1841,10 +1864,10 @@ async function loadVnc() {
     return;
   }
   tip.style.display = "none";
-  frame.src = vncUrl();
+  frame.src = await vncUrl();
 }
-function loadVncFullscreen() {
-  window.open(vncUrl(), "_blank");
+async function loadVncFullscreen() {
+  window.open(await vncUrl(), "_blank");
 }
 
 /* ================= 杂项 ================= */
