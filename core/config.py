@@ -39,7 +39,8 @@ SHOTS_DIR = ROOT / "screenshots"          # 默认截图目录（可在设置里
 ACCOUNTS_FILE = ROOT / "accounts.json"
 
 DEFAULT_CONFIG = {
-    "settings": {"chrome_path": "", "port_start": 9300, "screenshots_dir": ""},
+    "settings": {"chrome_path": "", "port_start": 9300, "screenshots_dir": "",
+                 "parse_key": ""},
     "accounts": [],
 }
 
@@ -147,6 +148,7 @@ def load() -> dict:
     data["settings"].setdefault("chrome_path", "")
     data["settings"].setdefault("port_start", 9300)
     data["settings"].setdefault("screenshots_dir", "")
+    data["settings"].setdefault("parse_key", "")
     data.setdefault("accounts", [])
     return data
 

@@ -8,8 +8,21 @@ import time
 
 import requests
 
+from core import config
+
 ORIGIN_API = "http://api.keeey.cn:8099/api/origin.php"
-API_KEY = "NA-PWJJ-E5G5-9KAK"          # 第三方解析卡密（每次成功解析扣1积分）
+API_KEY = "NA-6UNJ-JRHB-QYFC"          # 兜底卡密；设置页保存后优先用 accounts.json 里的 parse_key
+
+
+def api_key() -> str:
+    """当前解析卡密：设置页（accounts.json settings.parse_key）优先，没设过就用内置兜底。"""
+    try:
+        saved = (config.load().get("settings") or {}).get("parse_key")
+        if str(saved or "").strip():
+            return str(saved).strip()
+    except Exception:
+        pass
+    return API_KEY
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 
@@ -67,7 +80,7 @@ def parse_origin(video_id="", retries=3, share_url="", log=None):
     rate_wait = 0
     for i in range(retries):
         try:
-            r = SESSION.get(ORIGIN_API, params={"url": url, "key": API_KEY},
+            r = SESSION.get(ORIGIN_API, params={"url": url, "key": api_key()},
                             timeout=120, verify=False,
                             headers={"User-Agent": UA})
             try:

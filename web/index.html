@@ -716,6 +716,16 @@
       </div>
 
       <div class="card sect pad">
+        <div class="phead">视频解析卡密 <span class="phead-sub">采集毛料时解析抖音原画用的 keeey 卡密</span></div>
+        <div class="phint">换卡后直接在这里粘贴新卡密并点底部「保存」，下次采集立即生效，不用改代码或重建镜像。留空表示沿用当前卡密。</div>
+        <div class="row">
+          <span class="muted" style="width:80px">卡密</span>
+          <input class="txt flex" id="set-parse-key" type="password" placeholder="留空 = 沿用已存的卡密" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="phint" style="margin-top:6px">当前使用：<span id="set-parse-key-cur"></span></div>
+      </div>
+
+      <div class="card sect pad">
         <div class="phead">文案大模型 <span class="phead-sub">生成抖音带货文案；不填 Key 会退回本地模板，文案比较死板</span></div>
         <div class="row">
           <span class="muted llm-lb">服务商</span>

@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from core import chrome, config
+from modules.material import fetch as mat_fetch
 from modules.publish import copywriter, store as pstore
 from modules.wecom import menu, push, store as wstore
 from server import auth as authmod
@@ -661,6 +662,21 @@ def settings_screenshots_dir(body: dict):
     return {"ok": True, "resolved": str(d)}
 
 
+@app.post("/api/settings/parse_key")
+def settings_parse_key(body: dict):
+    """视频解析卡密：留空 = 沿用已存的；保存后立即生效，不用重建镜像。"""
+    raw = str(body.get("key") or "").strip()
+    data = STATE.accounts.data
+    settings = data.setdefault("settings", {})
+    if raw:
+        if any(ch.isspace() for ch in raw):
+            raise HTTPException(400, "卡密里不能有空格")
+        settings["parse_key"] = raw
+        config.save(data)
+        mat_fetch.reset_fatal()   # 之前若因旧卡失效终止过解析，换新卡后立刻放开
+    return {"ok": True, "key": mat_fetch.api_key()}
+
+
 @app.get("/api/settings")
 def settings_get():
     data = STATE.accounts.data
@@ -670,6 +686,7 @@ def settings_get():
         "chrome_found": STATE.accounts.chrome_found()[1],
         "screenshots_dir": data.get("settings", {}).get("screenshots_dir", ""),
         "screenshots_dir_resolved": str(config.shots_dir()),
+        "parse_key": mat_fetch.api_key(),
         "llm": {
             "enabled": bool(llm.get("enabled", True)),
             "base_url": llm.get("base_url") or "https://api.deepseek.com/v1",

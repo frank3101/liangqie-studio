@@ -1461,6 +1461,10 @@ async function loadSettings() {
   document.getElementById("set-chrome-found").textContent = d.chrome_found || "未找到";
   document.getElementById("set-shots").value = d.screenshots_dir || "";
   document.getElementById("set-shots-cur").textContent = d.screenshots_dir_resolved || "";
+  document.getElementById("set-parse-key").value = d.parse_key || "";
+  const pk = d.parse_key || "";
+  document.getElementById("set-parse-key-cur").textContent = pk
+    ? pk.slice(0, 7) + "****" + pk.slice(-4) : "未设置";
   document.getElementById("set-llm-on").checked = d.llm.enabled;
   document.getElementById("set-llm-key").value = d.llm.api_key || "";
   const pid = llmGuessProvider(d.llm.base_url);
@@ -1488,6 +1492,7 @@ async function saveSettings() {
   }
   await api("/api/settings/chrome_path", { path: document.getElementById("set-chrome").value });
   await api("/api/settings/screenshots_dir", { path: document.getElementById("set-shots").value });
+  await api("/api/settings/parse_key", { key: document.getElementById("set-parse-key").value });
   await api("/api/settings/llm", {
     enabled: document.getElementById("set-llm-on").checked,
     base_url: base,
