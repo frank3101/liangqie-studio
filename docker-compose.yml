@@ -3,9 +3,9 @@ services:
     image: ghcr.io/frank3101/liangqie-studio:latest
     container_name: liangqie-web
     ports:
-      - "8000:8000"      # 操作界面
-      - "6080:6080"      # 浏览器画面（扫码登录）
-      - "8443:8443"      # 企微回调（不用企微可不映射）
+      - "19000:8000"     # 操作界面
+      - "19001:6080"     # 浏览器画面（扫码登录）
+      - "19002:8443"     # 企微回调（不用企微可不映射）
     volumes:
       - /data:/data                            # 必须：账号、登录态、配置
       - /mnt/media1:/mnt/media1                # 可选：素材目录

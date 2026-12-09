@@ -1813,7 +1813,7 @@ function vncUrl() {
     return G.env.novnc_url.startsWith("http") ? G.env.novnc_url
       : location.origin + G.env.novnc_url;
   }
-  return `http://${location.hostname}:6080/vnc.html?autoconnect=1&resize=scale`;
+  return `http://${location.hostname}:19001/vnc.html?autoconnect=1&resize=scale`;
 }
 async function loadVnc() {
   const tip = document.getElementById("vnc-tip");
