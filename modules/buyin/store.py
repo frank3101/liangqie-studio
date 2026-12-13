@@ -8,6 +8,7 @@
   申诉材料：  materials/<账号名>/box1/  与  box2/
 """
 import json
+import os
 import re
 import time
 from datetime import datetime
@@ -20,7 +21,10 @@ CFG_PATH = ROOT / "buyin.json"
 STATE_DIR = ROOT / "state"
 REC_DIR = STATE_DIR / "buyin"
 LOGIN_DIR = STATE_DIR / "buyin_login"
-MAT_ROOT = ROOT / "materials"
+# 申诉材料根目录：默认 数据目录/materials；可用环境变量 DS_BUYIN_MATERIAL_ROOT
+# 指向 /data 外的挂载目录（如 /百应申诉材料），避免占用 docker 数据卷空间。
+_env_mat = os.environ.get("DS_BUYIN_MATERIAL_ROOT", "").strip()
+MAT_ROOT = Path(_env_mat) if _env_mat and Path(_env_mat).is_absolute() else (ROOT / _env_mat if _env_mat else ROOT / "materials")
 
 IMG_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".pdf")
 

@@ -6,6 +6,7 @@
 申诉材料默认在 douyin_studio/申诉材料/账号XX/（每个账号一个子目录，图片按文件名自然排序上传）。
 """
 import json
+import os
 import re
 import sys
 import time
@@ -192,12 +193,24 @@ def account_cfg(cfg, account):
 
 
 def material_root(cfg):
-    rel = str(cfg.get("材料根目录") or "申诉材料").strip()
+    # 优先级：设置页「材料根目录」> 环境变量 DS_APPEAL_MATERIAL_ROOT > 默认「申诉材料」
+    # 两者都可填绝对路径指向 /data 外的挂载目录（如 /申诉材料）。
+    rel = str(cfg.get("材料根目录") or "").strip()
+    if not rel:
+        rel = os.environ.get("DS_APPEAL_MATERIAL_ROOT", "").strip() or "申诉材料"
     p = Path(rel)
     if not p.is_absolute():
         p = ROOT / rel
-    # 兜底：配置的是旧机器的绝对路径（换电脑/搬目录后不存在），且 exe 旁有 申诉材料 → 回退
-    if not p.is_dir() and (ROOT / "申诉材料").is_dir() and p != ROOT / "申诉材料":
+    # 显式指定（含环境变量）的外部绝对路径：目录不存在就创建，绝不回退到 /data，
+    # 尊重「材料放 /data 外、不占 docker 空间」的要求。
+    if p.is_absolute() and p != ROOT / "申诉材料":
+        try:
+            p.mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass
+        return p
+    # 默认相对路径的旧兜底：旧机器绝对路径失效时回退到数据目录旁的 申诉材料
+    if not p.is_dir() and (ROOT / "申诉材料").is_dir():
         return ROOT / "申诉材料"
     return p
 
