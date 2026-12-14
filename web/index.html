@@ -156,7 +156,7 @@
     <!-- ======== 账号管理 ======== -->
     <section class="page active" id="page-accounts">
       <div class="page-title">账号管理</div>
-      <div class="page-desc">每个账号一个独立 Chrome 环境（Cookie 完全隔离）。「打开浏览器」后可在「浏览器画面」里手动扫码、手动操作，脚本执行时会接管同一个窗口。「检测登录」会顺便从创作者中心采集粉丝数。</div>
+      <div class="page-desc">每个账号一个独立 Chrome 环境（Cookie 完全隔离）。「打开浏览器」后可在「浏览器画面」里手动扫码、手动操作，脚本执行时会接管同一个窗口。「检测登录」会顺便从创作者中心采集粉丝数、从巨量百应首页采集可提现佣金。</div>
       <div class="row">
         <span class="btn primary" onclick="accAddDialog()">＋ 新增账号</span>
         <span class="btn" onclick="accImportDialog()">导入已有账号</span>
@@ -178,9 +178,9 @@
             <thead><tr>
               <th style="width:150px">账号名称</th><th style="width:110px">备注</th>
               <th class="center" style="width:90px" title="点「检测登录」时顺带从创作者中心采集">粉丝数</th>
+              <th class="center" style="width:110px" title="点「检测登录」时顺带从巨量百应首页采集">可提现佣金</th>
               <th style="width:90px">浏览器</th><th style="width:150px">登录状态</th>
               <th style="width:150px">电商申诉</th><th class="center" style="width:80px">今日申诉</th>
-              <th>Profile 目录</th>
             </tr></thead>
             <tbody id="acc-tbody"></tbody>
           </table>

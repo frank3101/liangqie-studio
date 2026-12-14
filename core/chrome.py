@@ -99,6 +99,8 @@ DOUYIN_MANAGE = "https://creator.douyin.com/creator-micro/content/manage"
 DOUYIN_HOME = "https://creator.douyin.com/"
 # 创作者中心首页（已登录才有内容，未登录会跳登录页；且首页能直接读到昵称和抖音号）
 DOUYIN_CREATOR_HOME = "https://creator.douyin.com/creator-micro/home"
+# 巨量百应首页：账户卡片里有「可提现佣金」（检测登录时顺带采集）
+BUYIN_HOME = "https://buyin.jinritemai.com/dashboard"
 
 if IS_WINDOWS:
     CHROME_CANDIDATES = [
@@ -382,6 +384,30 @@ FANS_JS = """() => {
 }"""
 
 
+# 巨量百应首页「可提现佣金」：账户卡片里显示，如「可提现佣金 ¥7814.98」
+COMMISSION_JS = """() => {
+  const clean = (s) => (s || '').replace(/\\s+/g, ' ').trim();
+  const NUM = '(\\\\d{1,3}(?:,\\\\d{3})+(?:\\\\.\\\\d+)?|\\\\d+(?:\\\\.\\\\d+)?)';
+  const RX = new RegExp('可提现佣金\\\\s*[¥￥]?\\\\s*' + NUM);
+  // 1) 正文：可提现佣金 ¥7814.98（金额可能换行，clean 已折叠空白）
+  const t = clean(document.body ? document.body.innerText : '');
+  const m = t.match(RX);
+  if (m) return {commission_text: '¥' + m[1].replace(/,/g, ''), src: 'text'};
+  // 2) DOM 兜底：找叶子节点「可提现佣金」，逐级向上读包含金额的块
+  const label = Array.from(document.querySelectorAll('*')).find(el =>
+    el.children.length === 0 && /可提现佣金/.test(el.innerText || ''));
+  if (label) {
+    let node = label.parentElement;
+    for (let i = 0; node && i < 4; i++) {
+      const mm = clean(node.innerText || '').match(RX);
+      if (mm) return {commission_text: '¥' + mm[1].replace(/,/g, ''), src: 'dom'};
+      node = node.parentElement;
+    }
+  }
+  return {commission_text: '', src: ''};
+}"""
+
+
 def _fans_number(text: str) -> int:
     """把「1.07万」「2841」这类粉丝数文本换算成整数（失败返回 0）"""
     s = (text or "").strip().replace(" ", "").replace(",", "")
@@ -436,13 +462,37 @@ def check_login(port: int) -> dict:
                 fans = _fans_number(fans_text)
             except Exception:
                 pass
+            # 顺手采集百应「可提现佣金」：另开一个标签访问百应首页（同一 profile 有百应登录态）
+            # 百应首次打开较慢，读不到就算了，绝不影响登录/粉丝检测。
+            commission_text = ""
+            try:
+                bp = ctx.new_page()
+                bp.set_default_timeout(30000)
+                try:
+                    bp.goto(BUYIN_HOME, wait_until="domcontentloaded", timeout=60000)
+                    for _ in range(4):
+                        bp.wait_for_timeout(1500)
+                        cj = bp.evaluate(COMMISSION_JS) or {}
+                        commission_text = (cj.get("commission_text") or "").strip()
+                        if commission_text:
+                            break
+                finally:
+                    try:
+                        bp.close()
+                    except Exception:
+                        pass
+            except Exception:
+                pass
             detail = "已登录"
             if nick or uid:
                 detail = f"已登录（{nick}{' / 抖音号' + uid if uid else ''}）"
             if fans_text:
                 detail += f" · 粉丝 {fans_text}"
+            if commission_text:
+                detail += f" · 可提现佣金 {commission_text}"
             return {"state": "logged_in", "nickname": nick, "uid": uid,
-                    "fans_text": fans_text, "fans": fans, "detail": detail}
+                    "fans_text": fans_text, "fans": fans,
+                    "commission_text": commission_text, "detail": detail}
         if info.get("out"):
             return {"state": "logged_out", "nickname": "", "uid": "",
                     "detail": "未登录（需要扫码）"}

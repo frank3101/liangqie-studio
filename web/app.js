@@ -195,15 +195,17 @@ function renderAccounts() {
       if (by.mat_ok === false) byTxt += " · 缺材料";
     }
     const fansTxt = a.fans_text || "";
+    const commissionTxt = a.commission_text || "";
     tr.innerHTML = `
       <td>${esc(a.name)}</td><td>${esc(a.note || "")}</td>
       <td class="center" style="color:${fansTxt ? "var(--text)" : "var(--muted)"}"
           title="${esc(a.fans_at ? "采集于 " + a.fans_at : "还没有粉丝数，开浏览器后点「检测登录」采集")}">${esc(fansTxt || "—")}</td>
+      <td class="center" style="color:${commissionTxt ? "var(--text)" : "var(--muted)"}"
+          title="${esc(a.commission_at ? "采集于 " + a.commission_at : "还没有佣金，开浏览器后点「检测登录」从百应首页采集")}">${esc(commissionTxt || "—")}</td>
       <td style="color:${a.running ? "var(--ok)" : "var(--text)"}">${a.running ? "运行中" : "未打开"}</td>
       <td>${esc(login)}</td>
       <td class="${byCls}" title="${esc(by.last_result || "")}">${esc(byTxt)}</td>
-      <td class="center">${by.today || 0}</td>
-      <td style="color:var(--muted)">${esc(a.profile)}</td>`;
+      <td class="center">${by.today || 0}</td>`;
     tr.addEventListener("click", (ev) => {
       if (ev.ctrlKey || ev.metaKey) { sel.has(a.id) ? sel.delete(a.id) : sel.add(a.id); }
       else { sel.clear(); sel.add(a.id); }

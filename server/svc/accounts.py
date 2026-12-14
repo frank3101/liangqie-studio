@@ -61,6 +61,8 @@ class AccountsService:
                 "fans_text": a.get("fans_text") or (
                     f"{a['fans']:,}" if a.get("fans") else ""),
                 "fans": a.get("fans", 0), "fans_at": a.get("fans_at", ""),
+                "commission_text": a.get("commission_text", ""),
+                "commission_at": a.get("commission_at", ""),
                 "need_cover": bool(a.get("need_cover")),
                 "daily_limit": a.get("daily_limit", 0),
             })
@@ -189,6 +191,9 @@ class AccountsService:
                 account["fans_text"] = res["fans_text"]
                 account["fans"] = res.get("fans", 0)
                 account["fans_at"] = account["checked_at"]
+            if res.get("commission_text"):
+                account["commission_text"] = res["commission_text"]
+                account["commission_at"] = account["checked_at"]
             config.save(self.data)
             HUB.log(CH, f"[{name}] {res.get('detail')}")
 
