@@ -73,7 +73,7 @@ class BuyinService:
             name = a.get("name") or ""
             ac = store.acct_cfg(a)
             st = self.status.get(name, {})
-            mc = store.mat_counts(name)
+            mc = store.mat_counts(name, self.cfg)
             b1, b2, b3 = mc.get("box1", 0), mc.get("box2", 0), mc.get("box3", 0)
             login_ok = st.get("login_ok")
             state, state_cls = "未检查", "idle"
@@ -124,7 +124,7 @@ class BuyinService:
             "accounts": rows,
             "running": self.running,
             "interval_default": store.interval_for(self.cfg, {}),
-            "materials_root": str(store.MAT_ROOT),
+            "materials_root": str(store.material_root(self.cfg)),
             "today_total": total,
             "today_scope": f"{time.strftime('%m-%d')} 00:00 至 {time.strftime('%H:%M')}",
         }
@@ -135,6 +135,11 @@ class BuyinService:
         for k in ("自动巡检", "自动申诉", "提交前人工确认", "每日定时检查", "企微通知"):
             if k in payload:
                 cfg[k] = bool(payload[k])
+        if "材料根目录" in payload:
+            raw = str(payload["材料根目录"] or "").strip()
+            if raw and not config.path_usable(raw):
+                raise ValueError("材料根目录写法不对：Windows 盘符路径在这台机器上用不了，填容器内的绝对路径")
+            cfg["材料根目录"] = raw
         if "统一申诉理由" in payload:
             cfg["统一申诉理由"] = str(payload["统一申诉理由"] or "").strip()
         if "检查间隔秒" in payload:
@@ -461,7 +466,7 @@ class BuyinService:
         self._acc(name)
         out = {"name": name}
         for g in store.APPEAL_BOXES:
-            out[g] = store.list_group(name, g)
+            out[g] = store.list_group(name, g, self.cfg)
         out["labels"] = store.BOX_LABELS
         return out
 
@@ -469,7 +474,7 @@ class BuyinService:
         self._acc(name)
         if group not in store.APPEAL_BOXES:
             raise ValueError("材料分组只能是 " + "/".join(store.APPEAL_BOXES))
-        d = store.group_dir(name, group).resolve()
+        d = store.group_dir(name, group, self.cfg).resolve()
         target = (d / Path(filename).name).resolve()
         if d not in target.parents or not target.exists():
             raise ValueError("文件不存在")
@@ -480,7 +485,7 @@ class BuyinService:
         self._acc(name)
         if group not in store.APPEAL_BOXES:
             raise ValueError("材料分组只能是 " + "/".join(store.APPEAL_BOXES))
-        d = store.group_dir(name, group)
+        d = store.group_dir(name, group, self.cfg)
         d.mkdir(parents=True, exist_ok=True)
         saved = []
         for filename, fobj in files:

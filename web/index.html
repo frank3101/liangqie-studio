@@ -462,7 +462,7 @@
           <div class="muted" style="margin-top:6px">「材质虚假 / 虚假宣传（材质）」类违规用这套：商品详情页截图、质检报告、进货凭证等。</div>
         </div>
       </div>
-      <div class="muted" style="margin-top:8px" id="bym-hint">材料目录：/data/materials/&lt;账号&gt;/box1、box2 —— 和原来的百应申诉模块完全一致，旧图片可以直接搬过来。</div>
+      <div class="muted" style="margin-top:8px" id="bym-hint">材料根目录在「申诉设置」里配置（默认 data/materials），图片按 材料根目录/&lt;账号&gt;/box1、box2、box3 放 —— 和原来的百应申诉模块完全一致，旧图片可以直接搬过来。</div>
     </section>
 
     <!-- ======== 电商违规申诉 · 申诉设置 ======== -->
@@ -486,6 +486,12 @@
           <span class="grow"></span>
           <span class="btn" onclick="bynSaveSettings()">保存设置</span>
         </div>
+        <div class="row">
+          <span class="muted">材料根目录</span>
+          <input class="txt flex" id="byn-mat" placeholder="留空 = data/materials，或填挂载目录如 /百应申诉材料">
+          <span class="btn small" onclick="fsBrowse(document.getElementById('byn-mat').value, 'byn-mat')">选择目录</span>
+        </div>
+        <div class="muted" style="margin-top:2px">电商申诉图片放在「材料根目录/账号名/box1、box2、box3」。可填容器内绝对路径指向其他硬盘/NAS（先在 compose 挂载，再点「选择目录」选）；留空 = 沿用环境变量或默认 data/materials。改完点「保存设置」立即生效，不用重建镜像。</div>
         <div class="row" style="align-items:flex-start">
           <span class="muted" style="padding-top:6px">统一申诉理由</span>
           <textarea id="byn-reason" rows="3" style="flex:1; border:1px solid var(--line); border-radius:4px; padding:7px 8px; font-family:inherit; font-size:12.5px"></textarea>

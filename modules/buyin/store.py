@@ -21,8 +21,10 @@ CFG_PATH = ROOT / "buyin.json"
 STATE_DIR = ROOT / "state"
 REC_DIR = STATE_DIR / "buyin"
 LOGIN_DIR = STATE_DIR / "buyin_login"
-# 申诉材料根目录：默认 数据目录/materials；可用环境变量 DS_BUYIN_MATERIAL_ROOT
-# 指向 /data 外的挂载目录（如 /百应申诉材料），避免占用 docker 数据卷空间。
+# 申诉材料根目录：兼容旧代码的常量（只来自环境变量/默认值）。
+# 新的优先入口是下面的 material_root(cfg)：
+#   设置页「材料根目录」> 环境变量 DS_BUYIN_MATERIAL_ROOT > 默认 data/materials
+# 设置页入口让材料目录可以在容器里随时改，不用重建镜像、不用改 compose。
 _env_mat = os.environ.get("DS_BUYIN_MATERIAL_ROOT", "").strip()
 MAT_ROOT = Path(_env_mat) if _env_mat and Path(_env_mat).is_absolute() else (ROOT / _env_mat if _env_mat else ROOT / "materials")
 
@@ -55,6 +57,7 @@ DEFAULT_MATERIAL_REASON = (
 )
 
 DEFAULTS = {
+    "材料根目录": "",           # 空 = 用环境变量 DS_BUYIN_MATERIAL_ROOT 或默认 data/materials；设置页可填绝对路径
     "自动巡检": True,           # 后台按间隔自动检查各账号
     "自动申诉": True,           # 发现可申诉违规后自动提交
     "提交前人工确认": False,     # 每条提交前弹窗确认（网页/企微确认）
@@ -202,12 +205,41 @@ def save_status(name: str, st: dict):
 
 
 # ---------------------------------------------------------------- 材料
-def group_dir(name: str, group: str) -> Path:
-    return MAT_ROOT / str(name) / group
+def material_root(cfg: dict | None = None) -> Path:
+    """电商申诉材料根目录。
+
+    优先级：设置页「材料根目录」> 环境变量 DS_BUYIN_MATERIAL_ROOT > 默认 data/materials。
+    和作品申诉的 material_root 行为一致：显式绝对路径不存在就创建，绝不回退到 /data。
+    传入 cfg 可避免每处重复 load()；不传则现场读配置（runner 里也能用）。
+    """
+    if cfg is None:
+        try:
+            cfg = load()
+        except Exception:
+            cfg = {}
+    rel = str((cfg or {}).get("材料根目录") or "").strip()
+    if not rel:
+        rel = os.environ.get("DS_BUYIN_MATERIAL_ROOT", "").strip() or "materials"
+    p = Path(rel)
+    if not p.is_absolute():
+        p = ROOT / rel
+    if p.is_absolute() and p != ROOT / "materials":
+        try:
+            p.mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass
+        return p
+    if not p.is_dir() and (ROOT / "materials").is_dir():
+        return ROOT / "materials"
+    return p
 
 
-def list_group(name: str, group: str) -> list[dict]:
-    d = group_dir(name, group)
+def group_dir(name: str, group: str, cfg: dict | None = None) -> Path:
+    return material_root(cfg) / str(name) / group
+
+
+def list_group(name: str, group: str, cfg: dict | None = None) -> list[dict]:
+    d = group_dir(name, group, cfg)
     if not d.is_dir():
         return []
     return [{"name": f.name, "size_kb": round(f.stat().st_size / 1024, 1)}
@@ -215,18 +247,19 @@ def list_group(name: str, group: str) -> list[dict]:
             if f.is_file() and f.suffix.lower() in IMG_EXT]
 
 
-def materials(name: str) -> dict:
+def materials(name: str, cfg: dict | None = None) -> dict:
     """返回 {分组: [文件绝对路径...]}，只含非空分组；全空返回 {}（= 缺材料）"""
     out = {}
     for group in APPEAL_BOXES:
-        files = [str(group_dir(name, group) / f["name"]) for f in list_group(name, group)]
+        files = [str(group_dir(name, group, cfg) / f["name"])
+                 for f in list_group(name, group, cfg)]
         if files:
             out[group] = files
     return out
 
 
-def mat_counts(name: str) -> dict:
-    return {g: len(list_group(name, g)) for g in APPEAL_BOXES}
+def mat_counts(name: str, cfg: dict | None = None) -> dict:
+    return {g: len(list_group(name, g, cfg)) for g in APPEAL_BOXES}
 
 
 def _norm_type(vtype: str) -> str:
@@ -262,7 +295,7 @@ def type_rule(cfg: dict, vtype: str) -> dict | None:
     return None
 
 
-def groups_for_rule(name: str, rule: dict) -> dict:
+def groups_for_rule(name: str, rule: dict, cfg: dict | None = None) -> dict:
     """按规则把材料组装成 {box1: [...], box2: [...]}（对应申诉页第 1/2 个上传框）。
 
     规则里的「第1框」「第2框」填的是材料分组名（box1~box4），留空 = 不填这个框。
@@ -273,7 +306,8 @@ def groups_for_rule(name: str, rule: dict) -> dict:
         group = str(rule.get(key) or "").strip()
         if not group:
             continue
-        files = [str(group_dir(name, group) / f["name"]) for f in list_group(name, group)]
+        files = [str(group_dir(name, group, cfg) / f["name"])
+                 for f in list_group(name, group, cfg)]
         if files:
             out[slot] = files
     return out

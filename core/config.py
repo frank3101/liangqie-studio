@@ -87,6 +87,7 @@ _LEGACY_PATH_KEYS = [
     ("material.json", "out_root", "素材输出"),
     ("publish.json", "out_root", "素材输出"),
     ("appeal.json", "材料根目录", "申诉材料"),
+    ("buyin.json", "材料根目录", "materials"),
 ]
 
 

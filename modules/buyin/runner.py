@@ -270,7 +270,7 @@ def run_account(account: dict, cfg: dict, confirm_fn=None, stop_fn=None,
             return {**stats, "error": None}
 
         log(f"[{name}] 可申诉 {len(violations)} 条（新 {len(new_items)}，重试 {len(retry_items)}），"
-            f"材料 box1/box2 = {store.mat_counts(name)}")
+            f"材料 box1/box2 = {store.mat_counts(name, cfg)}")
 
         for v in new_items + retry_items:
             if stop_fn and stop_fn():
@@ -303,7 +303,7 @@ def run_account(account: dict, cfg: dict, confirm_fn=None, stop_fn=None,
                     rec["appeal_result"] = f"类型未配置：{vtype or '未知'} 没有申诉方案，未自动提交"
                     stats["unknown"].append(f"{oid}（{vtype or '未知类型'}）")
                 else:
-                    mats = store.groups_for_rule(name, rule)
+                    mats = store.groups_for_rule(name, rule, cfg)
                     if not mats:
                         box = "/".join(x for x in (str(rule.get("第1框") or ""),
                                                    str(rule.get("第2框") or "")) if x)

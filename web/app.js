@@ -1061,7 +1061,7 @@ async function bymDelete(group, name) {
 
 /* ---- 申诉设置 ---- */
 const BY_SET_IDS = ["byn-auto", "byn-interval", "byn-daily", "byn-daily-time", "byn-retry",
-                    "byn-appeal", "byn-confirm", "byn-push", "byn-reason"];
+                    "byn-appeal", "byn-confirm", "byn-push", "byn-reason", "byn-mat"];
 
 function renderBysSettings() {
   if (!BY) return;
@@ -1084,6 +1084,7 @@ function renderBysSettings() {
   if (idle("byn-confirm")) document.getElementById("byn-confirm").checked = !!c["提交前人工确认"];
   if (idle("byn-push")) document.getElementById("byn-push").checked = !!c["企微通知"];
   if (idle("byn-reason")) document.getElementById("byn-reason").value = c["统一申诉理由"] || "";
+  if (idle("byn-mat")) document.getElementById("byn-mat").value = BY.materials_root || "";
   renderBynTypes(c["分类申诉"] || {});
 }
 
@@ -1148,8 +1149,14 @@ function bynCollectTypes() {
 }
 
 async function bynSaveSettings() {
+  const mroot = document.getElementById("byn-mat").value.trim();
+  if (mroot && !(await fsCheck(mroot, "材料根目录"))) {
+    if (!window.confirm("材料根目录不可用，仍要保存其它设置吗？\n（材料根目录会保持原样，改好后请重新保存）")) return;
+    document.getElementById("byn-mat").value = (BY && BY.materials_root) || "";
+  }
   try {
     await api("/api/buyin/settings", {
+      "材料根目录": document.getElementById("byn-mat").value.trim(),
       "自动巡检": document.getElementById("byn-auto").checked,
       "检查间隔秒": +document.getElementById("byn-interval").value || 600,
       "每日定时检查": document.getElementById("byn-daily").checked,
@@ -1790,6 +1797,7 @@ async function fsPickCurrent() {
   if (target === "mat-out") await matSaveOut();
   else if (target === "pub-out") await pubSaveOut();
   else if (target === "ap-mat") await apSaveSettings();
+  else if (target === "byn-mat") await bynSaveSettings();
 }
 /* 检查目录是否在容器里存在且可写（NAS/第二块盘没挂载时会明确提示） */
 async function fsCheck(path, label) {
