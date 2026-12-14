@@ -385,26 +385,58 @@ FANS_JS = """() => {
 
 
 # 巨量百应首页「可提现佣金」：账户卡片里显示，如「可提现佣金 ¥7814.98」
-COMMISSION_JS = """() => {
+# 注意：金额默认脱敏显示为「****」（眼睛图标 aria-label="eye-invisible"），
+# 需要先点一下眼睛图标才会显示真实金额，然后再读取。
+COMMISSION_JS = """async () => {
   const clean = (s) => (s || '').replace(/\\s+/g, ' ').trim();
   const NUM = '(\\\\d{1,3}(?:,\\\\d{3})+(?:\\\\.\\\\d+)?|\\\\d+(?:\\\\.\\\\d+)?)';
   const RX = new RegExp('可提现佣金\\\\s*[¥￥]?\\\\s*' + NUM);
-  // 1) 正文：可提现佣金 ¥7814.98（金额可能换行，clean 已折叠空白）
-  const t = clean(document.body ? document.body.innerText : '');
-  const m = t.match(RX);
-  if (m) return {commission_text: '¥' + m[1].replace(/,/g, ''), src: 'text'};
-  // 2) DOM 兜底：找叶子节点「可提现佣金」，逐级向上读包含金额的块
-  const label = Array.from(document.querySelectorAll('*')).find(el =>
-    el.children.length === 0 && /可提现佣金/.test(el.innerText || ''));
-  if (label) {
-    let node = label.parentElement;
-    for (let i = 0; node && i < 4; i++) {
-      const mm = clean(node.innerText || '').match(RX);
-      if (mm) return {commission_text: '¥' + mm[1].replace(/,/g, ''), src: 'dom'};
-      node = node.parentElement;
+
+  const read = () => {
+    // 1) 正文：可提现佣金 ¥7814.98（金额可能换行，clean 已折叠空白）
+    const t = clean(document.body ? document.body.innerText : '');
+    const m = t.match(RX);
+    if (m) return {commission_text: '¥' + m[1].replace(/,/g, ''), src: 'text'};
+    // 2) 专用金额节点：moneyContainer 里的 moneyNum（隐藏时是 ****）
+    const c = document.querySelector('[class*="moneyContainer"]');
+    if (c) {
+      const numEl = c.querySelector('[class*="moneyNum"]');
+      if (numEl) {
+        const nt = clean(numEl.innerText || numEl.textContent || '');
+        if (!/\\*/.test(nt)) {
+          const nm = nt.match(new RegExp('[¥￥]?\\\\s*' + NUM));
+          if (nm) return {commission_text: '¥' + nm[1].replace(/,/g, ''), src: 'moneyNum'};
+        }
+      }
+    }
+    // 3) DOM 兜底：找叶子节点「可提现佣金」，逐级向上读包含金额的块
+    const label = Array.from(document.querySelectorAll('*')).find(el =>
+      el.children.length === 0 && /可提现佣金/.test(el.innerText || ''));
+    if (label) {
+      let node = label.parentElement;
+      for (let i = 0; node && i < 4; i++) {
+        const mm = clean(node.innerText || '').match(RX);
+        if (mm) return {commission_text: '¥' + mm[1].replace(/,/g, ''), src: 'dom'};
+        node = node.parentElement;
+      }
+    }
+    return {commission_text: '', src: ''};
+  };
+
+  let r = read();
+  if (r.commission_text) return r;
+
+  // 金额默认脱敏显示为「****」（眼睛图标 aria-label="eye-invisible"）：点一下眼睛再读
+  const eye = document.querySelector('[class*="moneyContainer"] [aria-label="eye-invisible"], [aria-label="eye-invisible"]');
+  if (eye) {
+    try { eye.click(); } catch (e) {}
+    for (let i = 0; i < 10; i++) {
+      await new Promise(res => setTimeout(res, 300));
+      r = read();
+      if (r.commission_text) return r;
     }
   }
-  return {commission_text: '', src: ''};
+  return r;
 }"""
 
 
