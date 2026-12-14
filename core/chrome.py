@@ -440,6 +440,60 @@ COMMISSION_JS = """async () => {
 }"""
 
 
+# 巨量百应登录态判定：已登录会停留在 buyin.jinritemai.com 且能看到首页内容；
+# 未登录会被重定向到抖音电商官网 www.douyinec.com（或登录页）。
+BUYIN_LOGIN_JS = """() => {
+  const host = location.hostname || '';
+  const path = location.pathname || '';
+  const t = (document.body ? document.body.innerText : '') || '';
+  const onBuyin = /buyin\\.jinritemai\\.com$/.test(host);
+  const biz = /可\\s*提\\s*现\\s*佣\\s*金|经营数据|选品广场|橱窗/.test(t);
+  if (onBuyin && biz) return 'logged_in';
+  if (!onBuyin) return 'logged_out';
+  if (/扫码登录|验证码登录|密码登录|立即登录|手机号登录|登录\\/注册/.test(t)) return 'logged_out';
+  if (path.indexOf('login') >= 0) return 'logged_out';
+  return 'unknown';
+}"""
+
+
+def _check_buyin(ctx) -> dict:
+    """开临时标签访问巨量百应首页：判定百应登录态，已登录时顺手采集「可提现佣金」。
+
+    任何异常都吞掉（返回空状态），绝不影响抖音登录/粉丝检测。
+    """
+    state, commission_text = "", ""
+    bp = None
+    try:
+        bp = ctx.new_page()
+        bp.set_default_timeout(30000)
+        bp.goto(BUYIN_HOME, wait_until="domcontentloaded", timeout=60000)
+        for i in range(5):
+            bp.wait_for_timeout(1500)
+            cur = (bp.evaluate(BUYIN_LOGIN_JS) or "").strip()
+            if cur:
+                state = cur
+            if cur == "logged_in":
+                break
+            if cur == "logged_out" and i >= 1:
+                break
+        if state == "logged_in":
+            for _ in range(4):
+                cj = bp.evaluate(COMMISSION_JS) or {}
+                commission_text = (cj.get("commission_text") or "").strip()
+                if commission_text:
+                    break
+                bp.wait_for_timeout(1200)
+    except Exception:
+        pass
+    finally:
+        try:
+            if bp is not None:
+                bp.close()
+        except Exception:
+            pass
+    return {"state": state, "commission_text": commission_text}
+
+
 def _fans_number(text: str) -> int:
     """把「1.07万」「2841」这类粉丝数文本换算成整数（失败返回 0）"""
     s = (text or "").strip().replace(" ", "").replace(",", "")
@@ -478,11 +532,13 @@ def check_login(port: int) -> dict:
             if info.get("out") and i >= 1:
                 break
             page.wait_for_timeout(2000)
+        nick, uid = "", ""
+        fans_text, fans = "", 0
         if info.get("inn"):
+            state = "logged_in"
             nick = info.get("nick") or ""
             uid = info.get("uid") or ""
             # 顺手采集粉丝数（首页指标接口异步渲染，稍等再读，读不到就算了）
-            fans_text, fans = "", 0
             try:
                 page.wait_for_timeout(1200)
                 for _ in range(3):
@@ -494,42 +550,38 @@ def check_login(port: int) -> dict:
                 fans = _fans_number(fans_text)
             except Exception:
                 pass
-            # 顺手采集百应「可提现佣金」：另开一个标签访问百应首页（同一 profile 有百应登录态）
-            # 百应首次打开较慢，读不到就算了，绝不影响登录/粉丝检测。
-            commission_text = ""
-            try:
-                bp = ctx.new_page()
-                bp.set_default_timeout(30000)
-                try:
-                    bp.goto(BUYIN_HOME, wait_until="domcontentloaded", timeout=60000)
-                    for _ in range(4):
-                        bp.wait_for_timeout(1500)
-                        cj = bp.evaluate(COMMISSION_JS) or {}
-                        commission_text = (cj.get("commission_text") or "").strip()
-                        if commission_text:
-                            break
-                finally:
-                    try:
-                        bp.close()
-                    except Exception:
-                        pass
-            except Exception:
-                pass
+        elif info.get("out"):
+            state = "logged_out"
+        else:
+            state = "unknown"
+            nick = info.get("nick") or ""
+
+        # 顺便检测百应登录状态，已登录时采集「可提现佣金」：另开一个标签访问百应首页
+        # （同一 profile 有百应登录态）。百应首次打开较慢，读不到就算了，绝不影响抖音登录检测。
+        by = _check_buyin(ctx)
+        by_state = by.get("state") or ""
+        commission_text = by.get("commission_text") or ""
+
+        if state == "logged_in":
             detail = "已登录"
             if nick or uid:
                 detail = f"已登录（{nick}{' / 抖音号' + uid if uid else ''}）"
             if fans_text:
                 detail += f" · 粉丝 {fans_text}"
-            if commission_text:
-                detail += f" · 可提现佣金 {commission_text}"
-            return {"state": "logged_in", "nickname": nick, "uid": uid,
-                    "fans_text": fans_text, "fans": fans,
-                    "commission_text": commission_text, "detail": detail}
-        if info.get("out"):
-            return {"state": "logged_out", "nickname": "", "uid": "",
-                    "detail": "未登录（需要扫码）"}
-        return {"state": "unknown", "nickname": info.get("nick") or "", "uid": "",
-                "detail": "页面结构未识别，建议手动打开看一眼"}
+        elif state == "logged_out":
+            detail = "未登录（需要扫码）"
+        else:
+            detail = "页面结构未识别，建议手动打开看一眼"
+        if by_state == "logged_in":
+            detail += " · 百应已登录"
+        elif by_state == "logged_out":
+            detail += " · 百应未登录"
+        if commission_text:
+            detail += f" · 可提现佣金 {commission_text}"
+        return {"state": state, "nickname": nick, "uid": uid,
+                "fans_text": fans_text, "fans": fans,
+                "buyin_state": by_state,
+                "commission_text": commission_text, "detail": detail}
     finally:
         try:
             if page is not None:

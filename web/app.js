@@ -181,9 +181,13 @@ function renderAccounts() {
     tr.className = "selectable" + (sel.has(a.id) ? " selected" : "");
     tr.dataset.id = a.id;
     let login = "—";
-    if (a.login_state === "logged_in") login = ("已登录 " + (a.nickname || "")).trim();
+    if (a.login_state === "logged_in") login = "已登录";
     else if (a.login_state === "logged_out") login = "未登录";
     else if (a.login_state === "unknown") login = "待确认";
+    let byLogin = "—", byLoginCls = "by-idle";
+    if (a.buyin_state === "logged_in") { byLogin = "已登录"; byLoginCls = "by-ok"; }
+    else if (a.buyin_state === "logged_out") { byLogin = "未登录"; byLoginCls = "by-bad"; }
+    else if (a.buyin_state === "unknown") { byLogin = "待确认"; byLoginCls = "by-new"; }
     // 百应申诉状态（来自 /api/state 的 buyin 字段）
     const by = (G.buyin || {})[a.name] || {};
     let byTxt = "未启用", byCls = "by-idle";
@@ -204,6 +208,7 @@ function renderAccounts() {
           title="${esc(a.commission_at ? "采集于 " + a.commission_at : "还没有佣金，开浏览器后点「检测登录」从百应首页采集")}">${esc(commissionTxt || "—")}</td>
       <td style="color:${a.running ? "var(--ok)" : "var(--text)"}">${a.running ? "运行中" : "未打开"}</td>
       <td>${esc(login)}</td>
+      <td class="${byLoginCls}" title="${esc(a.buyin_at ? "检测于 " + a.buyin_at : "点「检测登录」自动检测百应登录状态")}">${esc(byLogin)}</td>
       <td class="${byCls}" title="${esc(by.last_result || "")}">${esc(byTxt)}</td>
       <td class="center">${by.today || 0}</td>`;
     tr.addEventListener("click", (ev) => {

@@ -58,6 +58,8 @@ class AccountsService:
                 "port": a.get("port", 0), "profile": prof,
                 "running": bool(self._status_cache.get(a["id"])),
                 "login_state": state, "nickname": nick,
+                "buyin_state": a.get("buyin_state", ""),
+                "buyin_at": a.get("buyin_at", ""),
                 "fans_text": a.get("fans_text") or (
                     f"{a['fans']:,}" if a.get("fans") else ""),
                 "fans": a.get("fans", 0), "fans_at": a.get("fans_at", ""),
@@ -194,6 +196,9 @@ class AccountsService:
             if res.get("commission_text"):
                 account["commission_text"] = res["commission_text"]
                 account["commission_at"] = account["checked_at"]
+            if res.get("buyin_state"):
+                account["buyin_state"] = res["buyin_state"]
+                account["buyin_at"] = account["checked_at"]
             config.save(self.data)
             HUB.log(CH, f"[{name}] {res.get('detail')}")
 
