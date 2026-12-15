@@ -40,7 +40,12 @@ ACCOUNTS_FILE = ROOT / "accounts.json"
 
 DEFAULT_CONFIG = {
     "settings": {"chrome_path": "", "port_start": 9300, "screenshots_dir": "",
-                 "parse_key": ""},
+                 "parse_key": "",
+                 # 账号数据定时刷新（抖音/百应登录态 + 粉丝数 + 可提现佣金）
+                 "refresh_enabled": True,
+                 "refresh_times": ["09:00", "21:00"],
+                 "refresh_done": {},
+                 "refresh_last": ""},
     "accounts": [],
 }
 
@@ -150,6 +155,10 @@ def load() -> dict:
     data["settings"].setdefault("port_start", 9300)
     data["settings"].setdefault("screenshots_dir", "")
     data["settings"].setdefault("parse_key", "")
+    data["settings"].setdefault("refresh_enabled", True)
+    data["settings"].setdefault("refresh_times", ["09:00", "21:00"])
+    data["settings"].setdefault("refresh_done", {})
+    data["settings"].setdefault("refresh_last", "")
     data.setdefault("accounts", [])
     return data
 

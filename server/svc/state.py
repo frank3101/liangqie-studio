@@ -24,6 +24,7 @@ class State:
     def start(self):
         self.wecom.start()
         self.material.refresh_rows()
+        self.accounts.start_refresh_scheduler()   # 账号数据每天定时刷新（登录态/粉丝/佣金）
 
 
 def _hub():

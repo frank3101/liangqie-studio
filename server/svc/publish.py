@@ -314,18 +314,23 @@ class PublishService:
                 "dry": dry, "interval_min": int(interval_min)}
 
     def _appeal_busy(self):
-        """申诉/扫描是否在跑（与发布共用同一批账号浏览器，不能同时进行）"""
+        """申诉/扫描或账号数据定时刷新是否在跑（共用同一批账号浏览器，不能同时进行）"""
         try:
             from server.svc.state import STATE
-            return bool(getattr(STATE.appeal, "running", False))
+            if getattr(STATE.appeal, "running", False):
+                return "作品申诉/扫描"
+            if getattr(STATE.accounts, "refreshing", False):
+                return "账号数据定时刷新"
         except Exception:
-            return False
+            pass
+        return ""
 
     def start_publish(self, names, mode="now", when=None, interval_min=30):
         if self.running:
             return {"ok": False, "msg": "发布任务已在进行中"}
-        if self._appeal_busy():
-            return {"ok": False, "msg": "作品申诉/扫描正在进行中，先等它跑完再发布："
+        busy = self._appeal_busy()
+        if busy:
+            return {"ok": False, "msg": f"{busy}正在进行中，先等它跑完再发布："
                                         "两者用的是同一批账号浏览器，同时跑会互相打断。"}
         # 开跑前一定重扫一遍素材目录：容器重启后内存里的 tasks 是空的，
         # 不重扫会误报“素材目录里没有成品”；也能把刚落盘的新成品带上。

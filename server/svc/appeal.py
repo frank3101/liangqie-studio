@@ -154,17 +154,21 @@ class AppealService:
         return None
 
     def _publish_busy(self):
-        """发布是否在跑。发布和申诉用同一批账号浏览器（同一个 profile/端口），
-        同时跑会互相抢页面；申诉收尾还会关浏览器，直接把发布的上传掐断。"""
+        """发布或账号数据定时刷新是否在跑（共用同一批账号浏览器，要错开）。"""
         try:
             from server.svc.state import STATE
-            return bool(getattr(STATE.publish, "running", False))
+            if getattr(STATE.publish, "running", False):
+                return "作品发布"
+            if getattr(STATE.accounts, "refreshing", False):
+                return "账号数据定时刷新"
         except Exception:
-            return False
+            pass
+        return ""
 
     def _busy_msg(self):
-        return ("作品发布正在进行中，现在不能申诉/扫描：两者用的是同一批账号浏览器，"
-                "同时跑会抢页面并打断上传。等发布跑完（或先「停止发布」）再来。")
+        who = self._publish_busy() or "其他任务"
+        return (f"{who}正在进行中，现在不能申诉/扫描：两者用的是同一批账号浏览器，"
+                "同时跑会抢页面并打断上传。等它跑完（或先「停止发布」）再来。")
 
     def _precheck_materials(self, accts):
         blocked, warned = [], []

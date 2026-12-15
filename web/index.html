@@ -156,7 +156,7 @@
     <!-- ======== 账号管理 ======== -->
     <section class="page active" id="page-accounts">
       <div class="page-title">账号管理</div>
-      <div class="page-desc">每个账号一个独立 Chrome 环境（Cookie 完全隔离）。「打开浏览器」后可在「浏览器画面」里手动扫码、手动操作，脚本执行时会接管同一个窗口。「检测登录」会顺便从创作者中心采集粉丝数、从巨量百应首页采集可提现佣金，并自动检测抖音和百应的登录状态。</div>
+      <div class="page-desc">每个账号一个独立 Chrome 环境（Cookie 完全隔离）。「打开浏览器」后可在「浏览器画面」里手动扫码、手动操作，脚本执行时会接管同一个窗口。「检测登录」会顺便从创作者中心采集粉丝数、从巨量百应首页采集可提现佣金，并自动检测抖音和百应的登录状态。这些数据每天也会自动定时刷新（默认 09:00 / 21:00，可在「设置」里改时间或关闭）。</div>
       <div class="row">
         <span class="btn primary" onclick="accAddDialog()">＋ 新增账号</span>
         <span class="btn" onclick="accImportDialog()">导入已有账号</span>
@@ -757,6 +757,19 @@
         <div class="row"><label class="chk"><input type="checkbox" id="set-llm-on"> 启用大模型生成文案</label></div>
         <div class="llm-tip" id="set-llm-tip"></div>
         <div class="muted" id="set-llm-result" style="margin-top:6px"></div>
+      </div>
+
+      <div class="card sect pad">
+        <div class="phead">账号数据定时刷新 <span class="phead-sub">每天自动刷新各账号的 抖音/百应登录状态 · 粉丝数 · 可提现佣金</span></div>
+        <div class="phint">到点会自动检测所有账号（浏览器没开的会自动打开、用完关掉）。发布 / 申诉 / 采集 / 电商巡检正在跑时会等它跑完再刷新，不会打断脚本。默认每天 2 次（09:00、21:00），时间留空 = 这次不刷。</div>
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="set-refresh-on"> 启用定时刷新</label>
+          <span class="muted" style="margin-left:16px">第 1 次</span>
+          <input class="txt" type="time" id="set-refresh-1" style="width:120px">
+          <span class="muted" style="margin-left:16px">第 2 次</span>
+          <input class="txt" type="time" id="set-refresh-2" style="width:120px">
+        </div>
+        <div class="phint" style="margin-top:6px">上次刷新：<span id="set-refresh-last">还没刷新过</span></div>
       </div>
 
       <div class="row">

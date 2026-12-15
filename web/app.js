@@ -1479,6 +1479,11 @@ async function loadSettings() {
   const pk = d.parse_key || "";
   document.getElementById("set-parse-key-cur").textContent = pk
     ? pk.slice(0, 7) + "****" + pk.slice(-4) : "未设置";
+  document.getElementById("set-refresh-on").checked = d.refresh_enabled !== false;
+  const rt = d.refresh_times || ["09:00", "21:00"];
+  document.getElementById("set-refresh-1").value = rt[0] || "";
+  document.getElementById("set-refresh-2").value = rt[1] || "";
+  document.getElementById("set-refresh-last").textContent = d.refresh_last || "还没刷新过";
   document.getElementById("set-llm-on").checked = d.llm.enabled;
   document.getElementById("set-llm-key").value = d.llm.api_key || "";
   const pid = llmGuessProvider(d.llm.base_url);
@@ -1507,6 +1512,11 @@ async function saveSettings() {
   await api("/api/settings/chrome_path", { path: document.getElementById("set-chrome").value });
   await api("/api/settings/screenshots_dir", { path: document.getElementById("set-shots").value });
   await api("/api/settings/parse_key", { key: document.getElementById("set-parse-key").value });
+  await api("/api/settings/refresh", {
+    enabled: document.getElementById("set-refresh-on").checked,
+    times: [document.getElementById("set-refresh-1").value,
+            document.getElementById("set-refresh-2").value].filter(Boolean),
+  });
   await api("/api/settings/llm", {
     enabled: document.getElementById("set-llm-on").checked,
     base_url: base,

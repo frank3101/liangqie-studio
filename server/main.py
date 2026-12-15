@@ -678,6 +678,32 @@ def settings_parse_key(body: dict):
     return {"ok": True, "key": mat_fetch.api_key()}
 
 
+@app.post("/api/settings/refresh")
+def settings_refresh(body: dict):
+    """账号数据定时刷新：每天在指定时间点自动检测抖音/百应登录态、粉丝数、可提现佣金。"""
+    data = STATE.accounts.data
+    st = data.setdefault("settings", {})
+    st["refresh_enabled"] = bool(body.get("enabled", True))
+    times = []
+    for t in (body.get("times") or []):
+        s = str(t or "").strip()
+        if not s:
+            continue
+        try:
+            hh, mm = s.split(":")[:2]
+            hh, mm = int(hh), int(mm)
+        except Exception:
+            raise HTTPException(400, f"时间格式不对：{s}（要 HH:MM）")
+        if not (0 <= hh < 24 and 0 <= mm < 60):
+            raise HTTPException(400, f"时间超出范围：{s}")
+        s = f"{hh:02d}:{mm:02d}"
+        if s not in times:
+            times.append(s)
+    st["refresh_times"] = sorted(times)
+    config.save(data)
+    return {"ok": True, "enabled": st["refresh_enabled"], "times": st["refresh_times"]}
+
+
 @app.get("/api/settings")
 def settings_get():
     data = STATE.accounts.data
@@ -688,6 +714,9 @@ def settings_get():
         "screenshots_dir": data.get("settings", {}).get("screenshots_dir", ""),
         "screenshots_dir_resolved": str(config.shots_dir()),
         "parse_key": mat_fetch.api_key(),
+        "refresh_enabled": data.get("settings", {}).get("refresh_enabled", True),
+        "refresh_times": data.get("settings", {}).get("refresh_times") or ["09:00", "21:00"],
+        "refresh_last": data.get("settings", {}).get("refresh_last", ""),
         "llm": {
             "enabled": bool(llm.get("enabled", True)),
             "base_url": llm.get("base_url") or "https://api.deepseek.com/v1",

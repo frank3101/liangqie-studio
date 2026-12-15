@@ -224,6 +224,8 @@ class BuyinService:
                 busy.append("作品申诉")
             if getattr(STATE.material, "running", False):
                 busy.append("素材采集/剪辑")
+            if getattr(STATE.accounts, "refreshing", False):
+                busy.append("账号数据定时刷新")
             return busy
         except Exception:
             return []
