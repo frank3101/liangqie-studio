@@ -14,7 +14,7 @@ from datetime import datetime
 
 from playwright.sync_api import Page, TimeoutError as PWTimeout
 
-from core.config import SHOTS_DIR
+from core import config as core_config
 from modules.buyin.log import log
 from modules.buyin.monitor import dismiss_banner, wait_table_settled, find_appeal_entries
 
@@ -56,9 +56,10 @@ def click_appeal_button(page: Page, order_id: str):
 def audit_shot(page: Page, tag: str):
     """保存现场截图（成功/失败都留证据，方便人工核对平台真实状态）"""
     try:
-        SHOTS_DIR.mkdir(parents=True, exist_ok=True)
+        d = core_config.shots_dir()
+        d.mkdir(parents=True, exist_ok=True)
         ts = datetime.now().strftime("%m%d_%H%M%S")
-        page.screenshot(path=str(SHOTS_DIR / f"{ts}_buyin_{tag}.png"), full_page=True)
+        page.screenshot(path=str(d / f"{ts}_buyin_{tag}.png"), full_page=True)
         log(f"已保存截图：{ts}_buyin_{tag}.png")
     except Exception as e:
         log(f"截图失败（{tag}）：{e}", "WARN")

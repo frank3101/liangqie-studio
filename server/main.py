@@ -976,6 +976,15 @@ def _extra_roots() -> list:
             roots.append(Path(part).resolve())
         except Exception:
             continue
+    # 截图目录（DS_SHOTS_DIR）也纳入可访问根，设置页「选择目录」能直接看到它
+    shots = os.environ.get("DS_SHOTS_DIR", "").strip()
+    if shots and config.path_usable(shots):
+        try:
+            p = Path(shots).resolve()
+            if p not in roots:
+                roots.append(p)
+        except Exception:
+            pass
     return roots
 
 

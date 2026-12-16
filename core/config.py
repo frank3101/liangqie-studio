@@ -51,9 +51,9 @@ DEFAULT_CONFIG = {
 
 
 def shots_dir() -> Path:
-    """报错截图目录：accounts.json settings.screenshots_dir 可覆盖。
+    """报错截图目录：优先级 设置页 screenshots_dir > 环境变量 DS_SHOTS_DIR > 默认。
 
-    绝对路径原样用（比如把其他硬盘挂载进容器后填挂载点）；
+    绝对路径原样用（比如把其他硬盘挂载进容器后填挂载点，如 /shots）；
     相对路径按 ROOT 解析；留空/读取失败 = 数据目录下 screenshots/。
     每次现场读文件：截图是低频动作，不值得为它做缓存。
     """
@@ -66,6 +66,10 @@ def shots_dir() -> Path:
         pass
     if raw and path_usable(raw):
         p = Path(raw)
+        return p if p.is_absolute() else (ROOT / p)
+    env = os.environ.get("DS_SHOTS_DIR", "").strip()
+    if env and path_usable(env):
+        p = Path(env)
         return p if p.is_absolute() else (ROOT / p)
     return SHOTS_DIR
 

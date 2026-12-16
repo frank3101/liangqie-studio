@@ -716,7 +716,7 @@
         <div class="phint">发布 / 申诉 / 电商申诉出错时自动截图的位置，只截图不负责清理。想放其他硬盘：先在 docker-compose.yml 里把那块盘挂进容器（比如 - /vol1/1000/screenshots:/shots），再在这里填容器内路径 /shots。改动即时生效，不用重启。</div>
         <div class="row">
           <span class="muted" style="width:80px">截图目录</span>
-          <input class="txt flex" id="set-shots" placeholder="留空 = 数据目录下 screenshots">
+          <input class="txt flex" id="set-shots" placeholder="留空 = 用环境变量 DS_SHOTS_DIR 或 数据目录下 screenshots">
         </div>
         <div class="phint" style="margin-top:6px">当前使用：<span id="set-shots-cur"></span></div>
       </div>
